@@ -24,6 +24,10 @@
   --color-danger-bg: #FDF1F0;
   --color-danger-border: #F5C2BF;
 
+  --color-shopee: #EE4D2D;          /* Oren Shopee */
+  --color-shopee-bg: #FEF3F0;       /* Latar lembut Shopee */
+  --color-tiktok-bg: #F3EFE0;       /* Latar hangat serasi teks charcoal */
+
   --color-whatsapp: #25D366;        /* Hijau WhatsApp */
   --color-whatsapp-dark: #1EBE5D;
 
@@ -752,7 +756,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border-bottom: none;
 }
 
-/* Bahagian Atas Baris: Checkbox + Nama Barang + Butang Padam */
+/* Bahagian Atas Baris: Checkbox + Nama Barang */
 .item-header-row {
   display: flex;
   align-items: flex-start;
@@ -815,13 +819,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   line-height: 1.35;
   cursor: pointer;
   user-select: none;
-  flex-grow: 1;
+  flex: 1;
+  min-width: 0;
   transition: color 0.2s ease, text-decoration 0.2s ease;
 }
 
 .btn-delete-item {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
   border: none;
   background: transparent;
@@ -849,6 +854,17 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .item-row.is-completed .item-label {
   text-decoration: line-through;
   color: var(--color-ink-subtle);
+}
+
+.item-row.is-completed .shop-pill {
+  opacity: 0.45;
+  filter: grayscale(75%);
+}
+
+.item-row.is-completed .shop-pill:hover,
+.item-row.is-completed .shop-pill:active {
+  opacity: 0.92;
+  filter: none;
 }
 
 /* Bahagian Bawah Baris: Input Harga Seunit, Stepper Kuantiti & Subtotal */
@@ -990,6 +1006,68 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   padding: 4px 8px;
   border-radius: 6px;
   border: 1px solid var(--color-border);
+}
+
+/* Baris Bawah Item: Pautan Pantas Shopee & TikTok */
+.item-shop-row {
+  display: flex;
+  align-items: center;
+  padding-left: 35px;
+}
+
+.item-shop-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.shop-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.shop-pill-icon {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.shop-pill-shopee {
+  color: var(--color-shopee);
+  background: var(--color-shopee-bg);
+  border: 1px solid rgba(238, 77, 45, 0.25);
+}
+
+.shop-pill-shopee:hover,
+.shop-pill-shopee:active {
+  background: #FEE6DF;
+  border-color: rgba(238, 77, 45, 0.48);
+  transform: translateY(-1px);
+}
+
+.shop-pill-tiktok {
+  color: var(--color-ink);
+  background: var(--color-tiktok-bg);
+  border: 1px solid rgba(43, 41, 39, 0.22);
+}
+
+.shop-pill-tiktok:hover,
+.shop-pill-tiktok:active {
+  background: var(--color-ink);
+  color: var(--color-sticky);
+  border-color: var(--color-ink);
+  transform: translateY(-1px);
 }
 
 /* --- 7. Bahagian Bawah: Butang Tindakan & Footer --- */
@@ -1152,5 +1230,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
   .price-input {
     width: 46px;
+  }
+  .qty-btn {
+    width: 27px;
   }
 }

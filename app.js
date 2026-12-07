@@ -262,6 +262,54 @@ function updateDueDateUI() {
 }
 
 /**
+ * Konfigurasi pautan platform beli-belah (mudah ditambah parameter affiliate kelak)
+ */
+const SHOP_PLATFORM_CONFIG = {
+  shopee: {
+    baseUrl: 'https://shopee.com.my/search',
+    queryParam: 'keyword',
+    extraParams: {}
+  },
+  tiktok: {
+    baseUrl: 'https://www.tiktok.com/search',
+    queryParam: 'q',
+    extraParams: {}
+  }
+};
+
+/**
+ * Membina URL carian atau pautan affiliate terus bagi platform tertentu
+ * @param {'shopee'|'tiktok'} platform
+ * @param {Object} item
+ * @returns {string}
+ */
+function buildShopUrl(platform, item) {
+  const directUrl = platform === 'shopee' ? item.shopeeUrl : item.tiktokUrl;
+  if (typeof directUrl === 'string' && directUrl.trim() !== '') {
+    return directUrl.trim();
+  }
+
+  const config = SHOP_PLATFORM_CONFIG[platform];
+  if (!config) return '#';
+
+  const platformQuery = platform === 'shopee' ? item.shopeeQuery : item.tiktokQuery;
+  const query = (platformQuery || item.searchQuery || item.name || '').trim();
+
+  const encodeQueryValue = (val) => encodeURIComponent(val).replace(/%20/g, '+');
+  const params = [`${encodeURIComponent(config.queryParam)}=${encodeQueryValue(query)}`];
+
+  if (config.extraParams && typeof config.extraParams === 'object') {
+    Object.entries(config.extraParams).forEach(([key, val]) => {
+      if (val !== undefined && val !== null && String(val) !== '') {
+        params.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(val))}`);
+      }
+    });
+  }
+
+  return `${config.baseUrl}?${params.join('&')}`;
+}
+
+/**
  * Menyimpan keadaan terkini ke dalam localStorage secara automatik
  */
 function saveState() {
@@ -312,6 +360,18 @@ function renderChecklist() {
       const subtotal = currentPrice * currentQty;
       const safeId = escapeHtml(item.id);
       const safeName = escapeHtml(item.name);
+      const shopeeUrl = escapeHtml(buildShopUrl('shopee', item));
+      const tiktokUrl = escapeHtml(buildShopUrl('tiktok', item));
+      const isCustomItem = appState.customItems.some(c => c.id === item.id);
+      const deleteBtnHtml = isCustomItem
+        ? `<button
+            type="button"
+            class="btn-delete-item"
+            data-item-id="${safeId}"
+            aria-label="Buang ${safeName}"
+            title="Buang barang ini"
+          >&times;</button>`
+        : '';
 
       const li = document.createElement('li');
       li.className = `item-row ${isChecked ? 'is-completed' : ''}`;
@@ -336,13 +396,7 @@ function renderChecklist() {
           <label class="item-label" for="chk-${safeId}">
             ${safeName}
           </label>
-          <button
-            type="button"
-            class="btn-delete-item"
-            data-item-id="${safeId}"
-            aria-label="Buang ${safeName}"
-            title="Buang barang ini"
-          >&times;</button>
+          ${deleteBtnHtml}
         </div>
 
         <div class="item-controls-row">
@@ -383,6 +437,37 @@ function renderChecklist() {
             class="item-subtotal ${currentQty > 1 ? 'has-multiplier' : ''}"
             data-subtotal-for="${safeId}"
           >RM ${formatNumber(subtotal)}</span>
+        </div>
+
+        <div class="item-shop-row">
+          <div class="item-shop-links">
+            <a
+              href="${shopeeUrl}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="shop-pill shop-pill-shopee"
+              title="Cari ${safeName} di Shopee"
+              aria-label="Cari ${safeName} di Shopee"
+            >
+              <svg class="shop-pill-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19.5 7.5h-2.25V6.75C17.25 4.68 15.57 3 13.5 3h-3C8.43 3 6.75 4.68 6.75 6.75v.75H4.5c-.83 0-1.5.67-1.5 1.5l1.5 12c.08.66.64 1.16 1.3 1.16h12.4c.66 0 1.22-.5 1.3-1.16l1.5-12c0-.83-.67-1.5-1.5-1.5zM8.25 6.75C8.25 5.51 9.26 4.5 10.5 4.5h3c1.24 0 2.25 1.01 2.25 2.25v.75h-7.5v-.75zm9.95 13.75H5.8l-1.31-10.5h14.02l-1.31 10.5z"/>
+              </svg>
+              <span>Shopee</span>
+            </a>
+            <a
+              href="${tiktokUrl}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="shop-pill shop-pill-tiktok"
+              title="Cari ${safeName} di TikTok"
+              aria-label="Cari ${safeName} di TikTok"
+            >
+              <svg class="shop-pill-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.73a8.19 8.19 0 0 0 4.76 1.52V6.8a4.84 4.84 0 0 1-1-.11z"/>
+              </svg>
+              <span>TikTok</span>
+            </a>
+          </div>
         </div>
       `;
 
@@ -761,6 +846,12 @@ function setupEventListeners() {
   });
 
   container.addEventListener('click', (e) => {
+    const shopPill = e.target.closest('.shop-pill');
+    if (shopPill) {
+      e.stopPropagation();
+      return;
+    }
+
     const minusBtn = e.target.closest('.qty-minus');
     if (minusBtn) {
       adjustItemQty(minusBtn.dataset.itemId, -1);
