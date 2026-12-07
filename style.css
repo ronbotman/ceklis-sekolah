@@ -1008,7 +1008,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border: 1px solid var(--color-border);
 }
 
-/* Baris Bawah Item: Pautan Pantas Shopee & TikTok */
+/* Baris Bawah Item: Cari di: [Shopee] [TikTok] */
 .item-shop-row {
   display: flex;
   align-items: center;
@@ -1020,6 +1020,15 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   align-items: center;
   gap: 6px;
   flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.shop-cta-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .shop-pill {

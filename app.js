@@ -441,6 +441,7 @@ function renderChecklist() {
 
         <div class="item-shop-row">
           <div class="item-shop-links">
+            <span class="shop-cta-label">Cari di:</span>
             <a
               href="${shopeeUrl}"
               target="_blank"
