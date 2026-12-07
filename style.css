@@ -1,40 +1,41 @@
 /* ==============================================================================
-   style.css — Reka Bentuk Moden, Lembut, & Mesra Telefon Pintar (Mobile-First)
-   Tema: Sage Green Lembut, Krim, Putih & Aksen Bersih
+   style.css — Reka Bentuk Sticky Note 'ceklis' (Mobile-First)
+   Tema: Kuning Hangat (#FFDE59), Jalur Gam (#FFC636), Teks Charcoal (#2B2927)
    ============================================================================== */
 
 /* --- 1. Pembolehubah Warna & Asas (CSS Variables) --- */
 :root {
-  --color-primary: #4E7D65;       /* Sage green tenang */
-  --color-primary-dark: #3B614E;  /* Sage green gelap untuk butang aktif */
-  --color-primary-light: #EBF3EE; /* Sage green cair untuk latar kad aktif */
-  --color-primary-border: #C5DCCE;
-  
-  --color-bg: #F7F6F2;           /* Background krim lembut */
-  --color-card: #FFFFFF;         /* Putih bersih untuk kad */
-  --color-card-subtle: #FAFAF7;   /* Warna latar kecil */
-  
-  --color-text-main: #243028;     /* Teks utama gelap & jelas */
-  --color-text-muted: #6B7C72;    /* Teks pudar / penerangan */
-  --color-border: #E5E9E4;        /* Garisan sempadan halus */
-  
-  --color-danger: #D94841;        /* Merah amaran lembut bila terlebih bajet */
-  --color-danger-bg: #FDF1F0;     /* Latar merah lembut */
-  --color-danger-border: #F7C8C5;
-  
-  --color-shopee: #EE4D2D;        /* Warna oren Shopee */
-  --color-shopee-bg: #FEF3F0;     /* Latar lembut Shopee */
-  --color-whatsapp: #25D366;      /* Hijau WhatsApp */
+  --color-sticky: #FFDE59;          /* Kuning hangat sticky note */
+  --color-glue: #FFC636;            /* Jalur gam atas sticky note */
+  --color-sticky-soft: #FFF7D1;     /* Kuning lembut untuk latar aksen */
+  --color-sticky-tint: #FFFDF4;     /* Kertas nota lembut */
+
+  --color-ink: #2B2927;             /* Charcoal utama */
+  --color-ink-muted: #686157;       /* Charcoal pudar / penerangan */
+  --color-ink-subtle: #9A9183;      /* Teks item siap / placeholder */
+
+  --color-bg-desk: #F6F0D8;         /* Latar luar desktop */
+  --color-card: #FFFFFF;            /* Putih bersih untuk kad senarai */
+  --color-card-subtle: #FFFDF7;     /* Latar input lembut */
+  --color-border: #ECE3BE;          /* Sempadan hangat halus */
+  --color-border-strong: #DFD19B;
+
+  --color-danger: #D94841;          /* Merah amaran terlebih bajet */
+  --color-danger-bg: #FDF1F0;
+  --color-danger-border: #F5C2BF;
+
+  --color-whatsapp: #25D366;        /* Hijau WhatsApp */
   --color-whatsapp-dark: #1EBE5D;
-  
+
   --radius-sm: 8px;
   --radius-md: 14px;
-  --radius-lg: 20px;
-  --shadow-sm: 0 2px 6px rgba(46, 68, 55, 0.05);
-  --shadow-md: 0 6px 18px rgba(46, 68, 55, 0.08);
-  --shadow-sticky: 0 10px 25px rgba(36, 48, 40, 0.1);
+  --radius-lg: 18px;
+  --shadow-sm: 0 2px 6px rgba(43, 41, 39, 0.05);
+  --shadow-md: 0 6px 18px rgba(43, 41, 39, 0.08);
+  --shadow-sticky: 0 10px 26px rgba(43, 41, 39, 0.11);
 
-  --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-hand: 'Caveat', 'Plus Jakarta Sans', cursive;
 }
 
 /* --- 2. CSS Reset & Base --- */
@@ -46,9 +47,9 @@
 }
 
 body {
-  font-family: var(--font-family);
-  background-color: var(--color-bg);
-  color: var(--color-text-main);
+  font-family: var(--font-body);
+  background-color: var(--color-bg-desk);
+  color: var(--color-ink);
   line-height: 1.5;
   font-size: 15px;
   padding: 0;
@@ -62,60 +63,72 @@ body {
   width: 100%;
   max-width: 480px;
   min-height: 100vh;
-  background-color: var(--color-bg);
+  background-color: var(--color-sticky-tint);
   display: flex;
   flex-direction: column;
   position: relative;
-  box-shadow: 0 0 40px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 0 40px rgba(43, 41, 39, 0.08);
 }
 
-/* --- 3. Header Atas --- */
+/* --- 3. Jalur Gam & Header Sticky Note --- */
+.sticky-glue-strip {
+  width: 100%;
+  height: 12px;
+  background-color: var(--color-glue);
+  flex-shrink: 0;
+}
+
 .app-header {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 20px 20px 14px;
-  background: linear-gradient(180deg, #FFFFFF 0%, var(--color-bg) 100%);
+  padding: 16px 20px 20px;
+  background: linear-gradient(180deg, var(--color-sticky) 0%, #FFE780 82%, var(--color-sticky-tint) 100%);
 }
 
 .header-icon {
-  font-size: 32px;
-  background: var(--color-primary-light);
-  width: 52px;
-  height: 52px;
+  font-size: 30px;
+  background: var(--color-sticky-tint);
+  width: 50px;
+  height: 50px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
-  border: 1px solid var(--color-primary-border);
+  border-radius: 14px;
+  border: 1.5px solid rgba(43, 41, 39, 0.14);
+  box-shadow: 0 2px 6px rgba(43, 41, 39, 0.07);
   flex-shrink: 0;
 }
 
 .header-text h1 {
-  font-size: 18px;
+  font-family: var(--font-hand);
+  font-size: 28px;
   font-weight: 700;
-  color: var(--color-text-main);
-  letter-spacing: -0.3px;
-  margin-bottom: 2px;
+  color: var(--color-ink);
+  line-height: 1.05;
+  margin-bottom: 3px;
 }
 
 .header-text p {
-  font-size: 12px;
-  color: var(--color-text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-ink);
+  opacity: 0.82;
 }
 
 /* --- 4. Bahagian Atas: Sticky Budget Card --- */
 .sticky-budget-card {
   position: sticky;
-  top: 10px;
+  top: 8px;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  margin: 0 16px 16px;
-  padding: 16px;
+  margin: 0 16px 14px;
+  padding: 15px 16px 14px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(229, 233, 228, 0.9);
+  border: 1.5px solid var(--color-border-strong);
+  border-top: 5px solid var(--color-glue);
   box-shadow: var(--shadow-sticky);
   transition: all 0.2s ease;
 }
@@ -130,18 +143,19 @@ body {
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-muted);
+  font-weight: 700;
+  color: var(--color-ink);
   margin-bottom: 6px;
 }
 
 .currency-tag {
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
+  background: var(--color-sticky);
+  color: var(--color-ink);
   font-size: 11px;
-  font-weight: 700;
-  padding: 2px 7px;
+  font-weight: 800;
+  padding: 2px 8px;
   border-radius: 6px;
+  border: 1px solid rgba(43, 41, 39, 0.12);
 }
 
 .input-with-prefix {
@@ -155,35 +169,35 @@ body {
   left: 14px;
   font-weight: 700;
   font-size: 16px;
-  color: var(--color-text-main);
+  color: var(--color-ink);
   pointer-events: none;
 }
 
 .budget-field {
   width: 100%;
-  height: 48px;
+  height: 46px;
   padding: 8px 14px 8px 46px;
-  font-family: var(--font-family);
+  font-family: var(--font-body);
   font-size: 20px;
   font-weight: 700;
-  color: var(--color-text-main);
+  color: var(--color-ink);
   background: var(--color-card-subtle);
-  border: 1.5px solid var(--color-border);
+  border: 1.5px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .budget-field:focus {
-  border-color: var(--color-primary);
+  border-color: var(--color-ink);
   background: #FFFFFF;
-  box-shadow: 0 0 0 3px rgba(78, 125, 101, 0.15);
+  box-shadow: 0 0 0 3px rgba(255, 222, 89, 0.45);
 }
 
 .budget-field::placeholder {
   font-size: 13.5px;
   font-weight: 500;
-  color: #A0AEC0;
+  color: var(--color-ink-subtle);
 }
 
 /* Slider Interaktif Bajet */
@@ -198,8 +212,8 @@ body {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 6px;
-  background: #E5E9E4;
+  height: 7px;
+  background: #EFE7C8;
   border-radius: 999px;
   outline: none;
   cursor: pointer;
@@ -207,16 +221,15 @@ body {
   transition: background 0.1s ease;
 }
 
-/* Tombol Slider (Thumb) - Webkit (Chrome, Safari, iOS, Edge) */
 .budget-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #FFFFFF;
-  border: 3px solid var(--color-primary);
-  box-shadow: 0 2px 6px rgba(46, 68, 55, 0.25);
+  background: var(--color-sticky);
+  border: 3px solid var(--color-ink);
+  box-shadow: 0 2px 6px rgba(43, 41, 39, 0.25);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -224,17 +237,16 @@ body {
 .budget-slider::-webkit-slider-thumb:hover,
 .budget-slider::-webkit-slider-thumb:active {
   transform: scale(1.15);
-  box-shadow: 0 3px 10px rgba(78, 125, 101, 0.4);
+  box-shadow: 0 3px 10px rgba(43, 41, 39, 0.32);
 }
 
-/* Tombol Slider (Thumb) - Mozilla Firefox */
 .budget-slider::-moz-range-thumb {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #FFFFFF;
-  border: 3px solid var(--color-primary);
-  box-shadow: 0 2px 6px rgba(46, 68, 55, 0.25);
+  background: var(--color-sticky);
+  border: 3px solid var(--color-ink);
+  box-shadow: 0 2px 6px rgba(43, 41, 39, 0.25);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -242,7 +254,7 @@ body {
 .budget-slider::-moz-range-thumb:hover,
 .budget-slider::-moz-range-thumb:active {
   transform: scale(1.15);
-  box-shadow: 0 3px 10px rgba(78, 125, 101, 0.4);
+  box-shadow: 0 3px 10px rgba(43, 41, 39, 0.32);
 }
 
 .slider-labels {
@@ -250,11 +262,11 @@ body {
   justify-content: space-between;
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--color-text-muted);
+  color: var(--color-ink-muted);
   padding: 0 2px;
 }
 
-/* Paparan Grid: Sudah Beli & Baki */
+/* Paparan Grid: Sudah Guna & Baki */
 .stats-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -274,26 +286,28 @@ body {
 }
 
 .stat-bought {
-  border-color: #E2ECE5;
-  background: #F4F8F5;
+  border-color: var(--color-border-strong);
+  background: var(--color-sticky-soft);
 }
 
 .stat-bought .stat-value {
-  color: var(--color-primary);
+  color: var(--color-ink);
 }
 
 .stat-label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--color-text-muted);
+  color: var(--color-ink-muted);
 }
 
 .stat-value {
   font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.3px;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Gaya Baki Bajet: Positif vs Negatif */
@@ -307,20 +321,17 @@ body {
   animation: gentlePulse 2s infinite ease-in-out;
 }
 
-.stat-balance.is-negative .stat-label {
-  color: var(--color-danger);
-}
-
+.stat-balance.is-negative .stat-label,
 .stat-balance.is-negative .stat-value {
   color: var(--color-danger);
 }
 
 @keyframes gentlePulse {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.02); }
+  50% { transform: scale(1.015); }
 }
 
-/* --- 2 Kolum Simetri 50/50: Status Persiapan & Due Date --- */
+/* --- 2 Kolum Simetri 50/50: Status Persiapan & Tarikh Buka Sekolah --- */
 .summary-bottom-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -329,13 +340,12 @@ body {
   margin-bottom: 12px;
 }
 
-/* Tajuk Selaras Bagi Kedua-dua Kolum (Sama persis dengan stat-label di atasnya, berada di tengah) */
 .summary-grid-label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--color-text-muted);
+  letter-spacing: 0.45px;
+  color: var(--color-ink-muted);
   display: block;
   margin-bottom: 6px;
   line-height: 1.2;
@@ -343,7 +353,6 @@ body {
   width: 100%;
 }
 
-/* Kolum Kiri: Status Persiapan (Dipusatkan / Centered) */
 .status-col {
   display: flex;
   flex-direction: column;
@@ -354,8 +363,8 @@ body {
 
 .status-col .progress-bar-track {
   width: 100%;
-  height: 7px;
-  background: #E8ECE6;
+  height: 8px;
+  background: #EFE7C8;
   border-radius: 999px;
   overflow: hidden;
   margin: 3px 0 5px 0;
@@ -363,7 +372,7 @@ body {
 
 .status-col .progress-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #5CA47C, #4E7D65);
+  background: linear-gradient(90deg, var(--color-glue), var(--color-ink));
   border-radius: 999px;
   transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -371,14 +380,14 @@ body {
 .status-col .progress-count {
   font-size: 11px;
   font-weight: 700;
-  color: var(--color-text-main);
+  color: var(--color-ink);
   letter-spacing: -0.2px;
   white-space: nowrap;
   text-align: center;
   width: 100%;
 }
 
-/* Kolum Kanan: Due Date (Dipusatkan / Centered, Tanpa Kotak & Tanpa Border) */
+/* Kolum Kanan: Tarikh Buka Sekolah */
 .duedate-col {
   position: relative;
   display: flex;
@@ -390,7 +399,6 @@ body {
   background: none;
   border: none;
   padding: 0;
-  min-height: auto;
 }
 
 .due-date-native-input {
@@ -401,10 +409,9 @@ body {
   opacity: 0;
   cursor: pointer;
   z-index: 2;
-  font-size: 16px; /* Cegah auto-zoom di iOS Safari */
+  font-size: 16px;
 }
 
-/* Lebarkan kawasan ikon kalendar dalaman supaya meliputi 100% ruang klik pada Chrome/Edge/Safari */
 input[type="date"]::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
@@ -426,7 +433,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   text-align: center;
 }
 
-/* 1. Keadaan BELUM Pilih Tarikh (Arahan Ringkas, Kemas & Saiz Lembut) */
 .duedate-prompt-wrapper {
   display: inline-flex;
   align-items: center;
@@ -440,39 +446,36 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  font-size: 13px; /* Setara dengan saiz font label Bajet Anda (13px) */
-  font-weight: 600;
-  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink);
   letter-spacing: 0.1px;
   line-height: 1.2;
   text-align: center;
   white-space: nowrap;
-  transition: color 0.2s ease;
+  transition: opacity 0.2s ease;
 }
 
 .duedate-icon-svg {
   width: 14px;
   height: 14px;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 2;
   fill: none;
   flex-shrink: 0;
-  display: inline-block;
-  vertical-align: middle;
 }
 
 .duedate-col:hover .duedate-prompt {
-  color: var(--color-primary-dark);
+  opacity: 0.72;
 }
 
-/* 2. Keadaan SUDAH Pilih Tarikh (Sebaris Kemas, Saiz Besar & Tebal clamp(1.15rem, 4.6vw, 1.5rem)) */
 .duedate-row {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
   white-space: nowrap;
-  font-size: clamp(1.15rem, 4.6vw, 1.5rem);
+  font-size: clamp(1.1rem, 4.4vw, 1.4rem);
   font-weight: 800;
   letter-spacing: -0.02em;
   text-transform: uppercase;
@@ -480,25 +483,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   min-height: 26px;
 }
 
-/* Nombor & Perkataan HARI LAGI Sama Besar & Tebal */
-.duedate-number {
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  letter-spacing: inherit;
-}
-
-.duedate-unit {
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  letter-spacing: inherit;
-  text-transform: uppercase;
-}
-
-/* Keadaan Khas: Hari Ini / Tahniah */
 .duedate-special-badge {
-  font-size: clamp(1.15rem, 4.6vw, 1.5rem);
+  font-size: clamp(1rem, 4vw, 1.25rem);
   font-weight: 800;
   letter-spacing: -0.02em;
   text-transform: uppercase;
@@ -513,62 +499,239 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   justify-content: space-between;
   align-items: center;
   padding-top: 10px;
-  border-top: 1px dashed var(--color-border);
+  border-top: 1px dashed var(--color-border-strong);
   font-size: 11.5px;
-  color: var(--color-text-muted);
+  color: var(--color-ink-muted);
 }
 
 .full-estimate-note strong {
-  font-size: 13px;
-  color: var(--color-text-main);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
 }
 
-/* --- 5. Bahagian Tengah: Senarai Semak --- */
+/* --- 5. Seksyen Tambah Barang Sendiri --- */
+.add-item-section {
+  padding: 0 16px 14px;
+}
+
+.btn-toggle-add {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  background: var(--color-sticky-soft);
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-toggle-add:hover {
+  background: #FFF0AD;
+  border-color: var(--color-ink);
+}
+
+.btn-toggle-add-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.add-plus-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--color-sticky);
+  border: 1px solid rgba(43, 41, 39, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.toggle-chevron {
+  font-size: 13px;
+  transition: transform 0.2s ease;
+}
+
+.btn-toggle-add[aria-expanded="true"] .toggle-chevron {
+  transform: rotate(180deg);
+}
+
+.add-item-panel {
+  margin-top: 10px;
+  background: var(--color-card);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.add-item-panel[hidden] {
+  display: none;
+}
+
+.add-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.add-field-full {
+  grid-column: 1 / -1;
+}
+
+.add-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.add-field-group label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+.add-input {
+  width: 100%;
+  height: 38px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-subtle);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.add-input:focus {
+  border-color: var(--color-ink);
+  background: #FFFFFF;
+}
+
+.add-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.btn-cancel-add,
+.btn-submit-add {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.btn-cancel-add {
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-ink-muted);
+}
+
+.btn-cancel-add:hover {
+  background: var(--color-sticky-soft);
+  color: var(--color-ink);
+}
+
+.btn-submit-add {
+  background: var(--color-sticky);
+  border: 1.5px solid var(--color-ink);
+  color: var(--color-ink);
+}
+
+.btn-submit-add:hover {
+  background: var(--color-glue);
+}
+
+/* --- 6. Bahagian Tengah: Senarai Semak --- */
 .checklist-main {
   padding: 0 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 /* Seksyen Kategori */
 .category-section {
   background: var(--color-card);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
+  border: 1.5px solid var(--color-border);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 
 .category-header {
-  padding: 14px 16px;
-  background: #FCFCF9;
-  border-bottom: 1px solid var(--color-border);
+  padding: 12px 15px;
+  background: var(--color-sticky-soft);
+  border-bottom: 1.5px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
 }
 
 .category-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-family: var(--font-hand);
+  font-size: 22px;
   font-weight: 700;
-  color: var(--color-text-main);
+  line-height: 1.1;
+  color: var(--color-ink);
 }
 
 .category-icon {
   font-size: 18px;
+  font-family: var(--font-body);
+}
+
+.category-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.category-total {
+  font-size: 11.5px;
+  font-weight: 800;
+  background: var(--color-sticky);
+  color: var(--color-ink);
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(43, 41, 39, 0.14);
+  font-variant-numeric: tabular-nums;
 }
 
 .category-badge {
   font-size: 11px;
-  font-weight: 600;
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
-  padding: 2px 8px;
-  border-radius: 12px;
+  font-weight: 700;
+  background: #FFFFFF;
+  color: var(--color-ink-muted);
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
 }
 
 /* Senarai Barang Dalam Kategori */
@@ -577,7 +740,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .item-row {
-  padding: 14px 16px;
+  padding: 13px 15px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -589,14 +752,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border-bottom: none;
 }
 
-/* Bahagian Atas Baris: Checkbox + Nama Barang */
+/* Bahagian Atas Baris: Checkbox + Nama Barang + Butang Padam */
 .item-header-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 11px;
 }
 
-/* Checkbox Khas yang Mesra Sentuhan Skrin Telefon */
 .custom-checkbox-wrapper {
   position: relative;
   width: 24px;
@@ -618,14 +780,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .custom-checkbox-box {
   width: 24px;
   height: 24px;
-  border: 2px solid #B8C7BE;
+  border: 2px solid #BFB593;
   border-radius: 7px;
   background: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  color: #FFFFFF;
+  color: var(--color-ink);
 }
 
 .custom-checkbox-box svg {
@@ -637,8 +799,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .custom-checkbox-input:checked + .custom-checkbox-box {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  background: var(--color-sticky);
+  border-color: var(--color-ink);
 }
 
 .custom-checkbox-input:checked + .custom-checkbox-box svg {
@@ -646,11 +808,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   transform: scale(1);
 }
 
-/* Nama Barang */
 .item-label {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-text-main);
+  color: var(--color-ink);
   line-height: 1.35;
   cursor: pointer;
   user-select: none;
@@ -658,118 +819,182 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   transition: color 0.2s ease, text-decoration 0.2s ease;
 }
 
-/* UI bila sudah di-tick: strikethrough & pudar */
+.btn-delete-item {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-ink-subtle);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-delete-item:hover {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+/* UI bila sudah di-tick */
 .item-row.is-completed {
-  background-color: #FAFBF9;
+  background-color: #FCF9EE;
 }
 
 .item-row.is-completed .item-label {
   text-decoration: line-through;
-  color: #94A399;
+  color: var(--color-ink-subtle);
 }
 
-/* Pudarkan butang Cari di Shopee untuk barang yang sudah dibeli (kekal boleh diklik) */
-.item-row.is-completed .shopee-link {
-  opacity: 0.4;
-  filter: grayscale(80%);
-}
-
-.item-row.is-completed .shopee-link:hover,
-.item-row.is-completed .shopee-link:active {
-  opacity: 0.8;
-  filter: grayscale(20%);
-}
-
-/* Bahagian Bawah Baris: Input Harga & Butang Shopee */
+/* Bahagian Bawah Baris: Input Harga Seunit, Stepper Kuantiti & Subtotal */
 .item-controls-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-left: 36px; /* Selaras dengan teks selepas kotak checkbox */
-  gap: 10px;
+  padding-left: 35px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-/* Input Harga Barang */
+.item-inputs-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Input Harga Seunit */
 .price-input-wrapper {
   display: inline-flex;
   align-items: center;
   background: var(--color-card-subtle);
-  border: 1px solid var(--color-border);
+  border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
-  padding: 4px 8px;
-  height: 36px;
+  padding: 3px 8px;
+  height: 34px;
   transition: border-color 0.2s ease;
 }
 
 .price-input-wrapper:focus-within {
-  border-color: var(--color-primary);
+  border-color: var(--color-ink);
   background: #FFFFFF;
 }
 
 .price-prefix {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  color: var(--color-text-muted);
+  color: var(--color-ink-muted);
   margin-right: 4px;
 }
 
 .price-input {
-  width: 65px;
+  width: 54px;
   border: none;
   background: transparent;
-  font-family: var(--font-family);
+  font-family: var(--font-body);
   font-size: 13.5px;
   font-weight: 700;
-  color: var(--color-text-main);
+  color: var(--color-ink);
   outline: none;
   padding: 0;
   text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Hilangkan anak panah spinners input number */
 .price-input::-webkit-outer-spin-button,
 .price-input::-webkit-inner-spin-button,
 .budget-field::-webkit-outer-spin-button,
-.budget-field::-webkit-inner-spin-button {
+.budget-field::-webkit-inner-spin-button,
+.add-input::-webkit-outer-spin-button,
+.add-input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 .price-input[type=number],
-.budget-field[type=number] {
+.budget-field[type=number],
+.add-input[type=number] {
   -moz-appearance: textfield;
 }
 
-/* Butang Shopee */
-.shopee-link {
+/* Kawalan Stepper Kuantiti (+ / -) */
+.qty-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--color-shopee);
-  background: var(--color-shopee-bg);
-  padding: 6px 10px;
+  height: 34px;
+  background: var(--color-card-subtle);
+  border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
-  text-decoration: none;
-  border: 1px solid rgba(238, 77, 45, 0.2);
-  transition: all 0.2s ease;
+  overflow: hidden;
+}
+
+.qty-btn {
+  width: 30px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.qty-btn:hover:not(:disabled) {
+  background: var(--color-sticky-soft);
+}
+
+.qty-btn:active:not(:disabled) {
+  background: var(--color-sticky);
+}
+
+.qty-btn:disabled {
+  color: var(--color-ink-subtle);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qty-value {
+  min-width: 26px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-ink);
+  border-left: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  line-height: 31px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Paparan Subtotal Item (unitPrice * quantity) */
+.item-subtotal {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  margin-left: auto;
 }
 
-.shopee-link:hover, .shopee-link:active {
-  background: #FEE8E2;
-  transform: translateY(-1px);
+.item-subtotal.has-multiplier {
+  color: var(--color-ink);
+  background: var(--color-sticky-soft);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
 }
 
-.shopee-icon-svg {
-  width: 13px;
-  height: 13px;
-  fill: currentColor;
-}
-
-/* --- 6. Bahagian Bawah: Butang Tindakan --- */
+/* --- 7. Bahagian Bawah: Butang Tindakan & Footer --- */
 .app-footer {
-  padding: 10px 16px 40px;
+  padding: 10px 16px 38px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -783,7 +1008,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border-radius: var(--radius-md);
   background-color: var(--color-whatsapp);
   color: #FFFFFF;
-  font-family: var(--font-family);
+  font-family: var(--font-body);
   font-size: 15px;
   font-weight: 700;
   display: flex;
@@ -791,13 +1016,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35);
+  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.32);
   transition: all 0.2s ease;
 }
 
 .btn-whatsapp:hover {
   background-color: var(--color-whatsapp-dark);
-  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.45);
+  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.42);
   transform: translateY(-1px);
 }
 
@@ -819,8 +1044,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .btn-reset {
   background: transparent;
   border: none;
-  color: var(--color-text-muted);
-  font-family: var(--font-family);
+  color: var(--color-ink-muted);
+  font-family: var(--font-body);
   font-size: 12.5px;
   font-weight: 600;
   display: inline-flex;
@@ -842,20 +1067,20 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   height: 14px;
 }
 
-/* Bahagian Footer Kredit & Lencana ceklis */
+/* Bahagian Footer Kredit & Jenama (Tanpa Kotak Pillbox) */
 .footer-credit {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 4px;
   text-align: center;
 }
 
 .footer-text {
   font-size: 11.5px;
-  color: var(--color-text-muted);
+  color: var(--color-ink-muted);
   margin: 0;
   line-height: 1.4;
 }
@@ -864,9 +1089,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  font-size: 11.5px;
-  color: var(--color-text-muted);
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-ink-muted);
 }
 
 .ceklis-brand-link {
@@ -874,59 +1099,58 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   align-items: center;
   gap: 5px;
   text-decoration: none;
-  color: inherit;
+  color: var(--color-ink);
   transition: opacity 0.2s ease, transform 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
 .ceklis-brand-link:hover,
 .ceklis-brand-link:active {
-  opacity: 0.8;
+  opacity: 0.78;
   transform: translateY(-1px);
 }
 
 .ceklis-logo-sticky {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   display: block;
   object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
+  filter: drop-shadow(0 2px 4px rgba(43, 41, 39, 0.18));
   transition: filter 0.2s ease;
 }
 
 .ceklis-brand-link:hover .ceklis-logo-sticky {
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 3px 6px rgba(43, 41, 39, 0.26));
 }
 
 .ceklis-brand {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--color-text-main);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-ink);
   text-decoration: none;
   line-height: 1;
+  letter-spacing: -0.2px;
   transition: color 0.2s ease;
 }
 
-.ceklis-brand-link:hover .ceklis-brand,
-.ceklis-brand-link:active .ceklis-brand {
-  color: var(--color-primary);
+.ceklis-brand-link:hover .ceklis-brand {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.copyright {
-  text-align: center;
-  font-size: 11px;
-  color: var(--color-text-muted);
-  margin-top: 4px;
-}
-
-/* Responsif: Skrin Sangat Kecil (iPhone SE / lebar < 360px) */
-@media (max-width: 360px) {
-  .item-controls-row {
+/* Responsif: Skrin Sangat Kecil (iPhone SE / lebar < 370px) */
+@media (max-width: 370px) {
+  .header-text h1 {
+    font-size: 25px;
+  }
+  .category-header {
     flex-wrap: wrap;
-    gap: 8px;
   }
   .stat-value {
     font-size: 15px;
+  }
+  .price-input {
+    width: 46px;
   }
 }

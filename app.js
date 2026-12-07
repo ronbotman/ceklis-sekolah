@@ -1,25 +1,72 @@
 // ==============================================================================
-// app.js — Logik Pengiraan Bajet, LocalStorage & Kongsi ke WhatsApp
+// app.js — Logik Pengiraan Bajet, Kuantiti, LocalStorage & Kongsi ke WhatsApp
 // ==============================================================================
 
-// Kunci penyimpanan data di dalam pelayar (Browser LocalStorage)
-const STORAGE_KEY = 'baby_checklist_data_v1';
+// Kunci penyimpanan data berasingan untuk ceklis-sekolah
+const STORAGE_KEY = 'ceklis_sekolah_data_v1';
 
 // Keadaan Aplikasi (Application State)
 let appState = {
   budget: DEFAULT_BUDGET,
   dueDate: null,
   dueDateStart: null,
-  items: {}
+  items: {},
+  customItems: [],
+  deletedItemIds: []
 };
 
 /**
  * Memformat nombor ke dalam format mata wang Malaysia (Contoh: 3000 -> 3,000)
- * @param {number} num 
+ * @param {number} num
  * @returns {string}
  */
 function formatNumber(num) {
   return Number(num).toLocaleString('en-MY');
+}
+
+/**
+ * Mengelakkan aksara khas HTML daripada merosakkan paparan DOM
+ * @param {string} str
+ * @returns {string}
+ */
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Mendapatkan senarai penuh barang aktif (barang asal yang belum dibuang + barang tambah sendiri)
+ * @returns {Array}
+ */
+function getActiveItems() {
+  const deletedSet = new Set(appState.deletedItemIds || []);
+  const activeDefaults = DEFAULT_ITEMS.filter(item => !deletedSet.has(item.id));
+  const custom = Array.isArray(appState.customItems) ? appState.customItems : [];
+  return [...activeDefaults, ...custom];
+}
+
+/**
+ * Mendapatkan state item dengan nilai lalai selamat (kuantiti minimum 1)
+ * @param {Object} item
+ * @returns {{price: number, qty: number, checked: boolean}}
+ */
+function getItemState(item) {
+  const saved = appState.items[item.id];
+  const fallbackPrice = Number(item.defaultPrice) || 0;
+  if (!saved) {
+    return { price: fallbackPrice, qty: 1, checked: false };
+  }
+  const price = Math.max(0, Number(saved.price));
+  const qty = Math.max(1, parseInt(saved.qty, 10) || 1);
+  return {
+    price: Number.isNaN(price) ? fallbackPrice : price,
+    qty,
+    checked: Boolean(saved.checked)
+  };
 }
 
 /**
@@ -29,19 +76,27 @@ function formatNumber(num) {
  */
 function initializeState() {
   const savedData = localStorage.getItem(STORAGE_KEY);
-  
+
   if (savedData) {
     try {
       const parsed = JSON.parse(savedData);
-      appState.budget = (typeof parsed.budget === 'number' || typeof parsed.budget === 'string') ? parsed.budget : DEFAULT_BUDGET;
-      appState.dueDate = (typeof parsed.dueDate === 'string' && parsed.dueDate.trim() !== '') ? parsed.dueDate : null;
-      appState.dueDateStart = (typeof parsed.dueDateStart === 'string' && parsed.dueDateStart.trim() !== '') ? parsed.dueDateStart : null;
-      
-      // Jika pengguna ada dueDate tetapi tiada dueDateStart (migrasi dari versi terdahulu)
+      appState.budget = (typeof parsed.budget === 'number' || typeof parsed.budget === 'string')
+        ? parsed.budget
+        : DEFAULT_BUDGET;
+      appState.dueDate = (typeof parsed.dueDate === 'string' && parsed.dueDate.trim() !== '')
+        ? parsed.dueDate
+        : null;
+      appState.dueDateStart = (typeof parsed.dueDateStart === 'string' && parsed.dueDateStart.trim() !== '')
+        ? parsed.dueDateStart
+        : null;
+
       if (appState.dueDate && !appState.dueDateStart) {
         appState.dueDateStart = getTodayDateStr();
       }
-      appState.items = parsed.items || {};
+
+      appState.items = (parsed.items && typeof parsed.items === 'object') ? parsed.items : {};
+      appState.customItems = Array.isArray(parsed.customItems) ? parsed.customItems : [];
+      appState.deletedItemIds = Array.isArray(parsed.deletedItemIds) ? parsed.deletedItemIds : [];
     } catch (e) {
       console.error('Ralat membaca cache LocalStorage, guna nilai asal.', e);
       resetToDefaults();
@@ -50,25 +105,21 @@ function initializeState() {
     resetToDefaults();
   }
 
-  // Pastikan kesemua barang terkini wujud dalam state
-  DEFAULT_ITEMS.forEach(item => {
-    if (!appState.items[item.id]) {
-      appState.items[item.id] = {
-        price: item.defaultPrice,
-        checked: false
-      };
-    }
+  // Pastikan kesemua item aktif mempunyai struktur lengkap { price, qty, checked }
+  const activeItems = getActiveItems();
+  const activeIds = new Set(activeItems.map(i => i.id));
+
+  activeItems.forEach(item => {
+    appState.items[item.id] = getItemState(item);
   });
 
-  // Buang item lama yang tidak lagi berada dalam senarai DEFAULT_ITEMS (contoh: item-2 asal yang dipecahkan)
-  const currentItemIds = new Set(DEFAULT_ITEMS.map(i => i.id));
+  // Bersihkan item yatim daripada state
   Object.keys(appState.items).forEach(id => {
-    if (!currentItemIds.has(id)) {
+    if (!activeIds.has(id)) {
       delete appState.items[id];
     }
   });
 
-  // Simpan semula struktur terkini yang telah diselaraskan
   saveState();
 }
 
@@ -79,10 +130,13 @@ function resetToDefaults() {
   appState.budget = DEFAULT_BUDGET;
   appState.dueDate = null;
   appState.dueDateStart = null;
+  appState.customItems = [];
+  appState.deletedItemIds = [];
   appState.items = {};
   DEFAULT_ITEMS.forEach(item => {
     appState.items[item.id] = {
       price: item.defaultPrice,
+      qty: 1,
       checked: false
     };
   });
@@ -117,17 +171,13 @@ function getDaysDiff(targetDateStr, baseDateStr) {
 }
 
 /**
- * Menentukan warna teks nombor baki hari mengikut baki masa:
- * - Hijau (#16A34A): > 50% baki masa
- * - Kuning Gelap / Amber (#D97706): > 20% hingga 50% baki masa
- * - Merah (#DC2626): <= 20% baki masa ATAU baki hari <= 14 hari
- * @param {number} bakiHari 
- * @param {string} dueDateStr 
- * @param {string} dueDateStartStr 
+ * Menentukan warna teks nombor baki hari mengikut baki masa
+ * @param {number} bakiHari
+ * @param {string} dueDateStr
+ * @param {string} dueDateStartStr
  * @returns {string}
  */
 function getDueDateColor(bakiHari, dueDateStr, dueDateStartStr) {
-  // Amaran segera merah jika 14 hari atau kurang ke Due Date
   if (bakiHari <= 14) {
     return '#DC2626';
   }
@@ -144,16 +194,16 @@ function getDueDateColor(bakiHari, dueDateStr, dueDateStartStr) {
   const ratio = bakiHari / jumlahHariAsal;
 
   if (ratio > 0.5) {
-    return '#16A34A'; // Hijau (> 50%)
+    return '#16A34A';
   } else if (ratio > 0.2) {
-    return '#D97706'; // Kuning Gelap / Amber (> 20% hingga 50%)
+    return '#D97706';
   } else {
-    return '#DC2626'; // Merah (<= 20%)
+    return '#DC2626';
   }
 }
 
 /**
- * Mengemas kini paparan Due Date dalam kolum kanan secara live
+ * Mengemas kini paparan Tarikh Buka Sekolah dalam kolum kanan secara live
  */
 function updateDueDateUI() {
   const dueDatePicker = document.getElementById('dueDatePicker');
@@ -165,7 +215,7 @@ function updateDueDateUI() {
     dueDatePicker.value = appState.dueDate || '';
   }
 
-  const calendarIconSvg = `<svg class="duedate-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+  const calendarIconSvg = `<svg class="duedate-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
 
   if (!appState.dueDate) {
     dueDateDisplay.innerHTML = `
@@ -189,7 +239,6 @@ function updateDueDateUI() {
   }
 
   if (bakiHari > 0) {
-    // Masih berbaki: Nombor BESAR & TEBAL + teks sebaris "HARI LAGI" mengikut warna dinamik
     const color = getDueDateColor(bakiHari, appState.dueDate, appState.dueDateStart);
     dueDateDisplay.innerHTML = `
       <div class="duedate-row" style="color: ${color};">
@@ -198,17 +247,15 @@ function updateDueDateUI() {
       </div>
     `;
   } else if (bakiHari === 0) {
-    // Tepat hari ini (0 hari): HARI INI! warna merah
     dueDateDisplay.innerHTML = `
       <div class="duedate-row">
         <span class="duedate-special-badge" style="color: #DC2626;">HARI INI!</span>
       </div>
     `;
   } else {
-    // Sudah melepasi tarikh: TAHNIAH! warna hijau
     dueDateDisplay.innerHTML = `
       <div class="duedate-row">
-        <span class="duedate-special-badge" style="color: #16A34A;">TAHNIAH!</span>
+        <span class="duedate-special-badge" style="color: #16A34A;">SELAMAT BERSEKOLAH!</span>
       </div>
     `;
   }
@@ -229,25 +276,27 @@ function renderChecklist() {
   if (!container) return;
 
   container.innerHTML = '';
+  const activeItems = getActiveItems();
 
-  // Kumpulkan barang mengikut kategori
   CATEGORIES.forEach(cat => {
-    const categoryItems = DEFAULT_ITEMS.filter(item => item.category === cat.name);
+    const categoryItems = activeItems.filter(item => item.category === cat.name);
     if (categoryItems.length === 0) return;
 
-    // Cipta kad kategori
     const catSection = document.createElement('section');
     catSection.className = 'category-section';
 
-    // Header Kategori
+    // Header Kategori dengan jumlah kategori dan kemajuan item
     const catHeader = document.createElement('div');
     catHeader.className = 'category-header';
     catHeader.innerHTML = `
       <div class="category-title">
         <span class="category-icon">${cat.icon}</span>
-        <span>${cat.name}</span>
+        <span>${escapeHtml(cat.name)}</span>
       </div>
-      <span class="category-badge">${categoryItems.length} barang</span>
+      <div class="category-meta">
+        <span class="category-total" data-category-total="${escapeHtml(cat.name)}">RM 0</span>
+        <span class="category-badge" data-category-badge="${escapeHtml(cat.name)}">0/${categoryItems.length} siap</span>
+      </div>
     `;
     catSection.appendChild(catHeader);
 
@@ -256,61 +305,84 @@ function renderChecklist() {
     itemsList.className = 'items-list';
 
     categoryItems.forEach(item => {
-      const itemState = appState.items[item.id] || { price: item.defaultPrice, checked: false };
+      const itemState = getItemState(item);
       const isChecked = itemState.checked;
       const currentPrice = itemState.price;
+      const currentQty = itemState.qty;
+      const subtotal = currentPrice * currentQty;
+      const safeId = escapeHtml(item.id);
+      const safeName = escapeHtml(item.name);
 
       const li = document.createElement('li');
       li.className = `item-row ${isChecked ? 'is-completed' : ''}`;
-      li.id = `row-${item.id}`;
+      li.id = `row-${safeId}`;
 
       li.innerHTML = `
         <div class="item-header-row">
-          <label class="custom-checkbox-wrapper" for="chk-${item.id}">
-            <input 
-              type="checkbox" 
-              id="chk-${item.id}" 
+          <label class="custom-checkbox-wrapper" for="chk-${safeId}">
+            <input
+              type="checkbox"
+              id="chk-${safeId}"
               class="custom-checkbox-input"
               ${isChecked ? 'checked' : ''}
-              data-item-id="${item.id}"
+              data-item-id="${safeId}"
             >
             <div class="custom-checkbox-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
             </div>
           </label>
-          <label class="item-label" for="chk-${item.id}">
-            ${item.name}
+          <label class="item-label" for="chk-${safeId}">
+            ${safeName}
           </label>
+          <button
+            type="button"
+            class="btn-delete-item"
+            data-item-id="${safeId}"
+            aria-label="Buang ${safeName}"
+            title="Buang barang ini"
+          >&times;</button>
         </div>
 
         <div class="item-controls-row">
-          <div class="price-input-wrapper">
-            <span class="price-prefix">RM</span>
-            <input 
-              type="number" 
-              class="price-input" 
-              min="0" 
-              step="1"
-              value="${currentPrice}"
-              data-item-id="${item.id}"
-              inputmode="numeric"
-            >
+          <div class="item-inputs-left">
+            <div class="price-input-wrapper">
+              <span class="price-prefix">RM</span>
+              <input
+                type="number"
+                class="price-input"
+                min="0"
+                step="1"
+                value="${currentPrice}"
+                data-item-id="${safeId}"
+                inputmode="numeric"
+                aria-label="Harga seunit untuk ${safeName}"
+              >
+            </div>
+
+            <div class="qty-stepper" aria-label="Kuantiti untuk ${safeName}">
+              <button
+                type="button"
+                class="qty-btn qty-minus"
+                data-item-id="${safeId}"
+                ${currentQty <= 1 ? 'disabled' : ''}
+                aria-label="Kurangkan kuantiti ${safeName}"
+              >−</button>
+              <span class="qty-value" data-qty-for="${safeId}">${currentQty}</span>
+              <button
+                type="button"
+                class="qty-btn qty-plus"
+                data-item-id="${safeId}"
+                aria-label="Tambah kuantiti ${safeName}"
+              >+</button>
+            </div>
           </div>
 
-          <a 
-            href="${item.shopeeUrl}" 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            class="shopee-link"
-            title="Cari barang ini di Shopee"
-          >
-            <svg class="shopee-icon-svg" viewBox="0 0 24 24">
-              <path d="M19.5 7.5h-2.25V6.75C17.25 4.68 15.57 3 13.5 3h-3C8.43 3 6.75 4.68 6.75 6.75v.75H4.5c-.83 0-1.5.67-1.5 1.5l1.5 12c.08.66.64 1.16 1.3 1.16h12.4c.66 0 1.22-.5 1.3-1.16l1.5-12c0-.83-.67-1.5-1.5-1.5zM8.25 6.75C8.25 5.51 9.26 4.5 10.5 4.5h3c1.24 0 2.25 1.01 2.25 2.25v.75h-7.5v-.75zm9.95 13.75H5.8l-1.31-10.5h14.02l-1.31 10.5z"/>
-            </svg>
-            <span>Cari di Shopee</span>
-          </a>
+          <span
+            class="item-subtotal ${currentQty > 1 ? 'has-multiplier' : ''}"
+            data-subtotal-for="${safeId}"
+          >RM ${formatNumber(subtotal)}</span>
         </div>
       `;
 
@@ -323,13 +395,15 @@ function renderChecklist() {
 }
 
 /**
- * Mengira jumlah sudah beli, baki bajet, kemajuan progress bar, dan mengemas kini UI secara live
+ * Mengira subtotal item (harga * kuantiti), jumlah kategori, jumlah sudah guna,
+ * baki bajet, anggaran penuh dan mengemas kini DOM secara live
  */
 function updateCalculations() {
   const budgetInput = document.getElementById('budgetInput');
   const budgetSlider = document.getElementById('budgetSlider');
   const totalBoughtEl = document.getElementById('totalBought');
   const remainingBudgetEl = document.getElementById('remainingBudget');
+  const balanceLabelEl = document.getElementById('balanceLabel');
   const balanceCard = document.getElementById('balanceCard');
   const progressBarFill = document.getElementById('progressBarFill');
   const progressCountEl = document.getElementById('progressCount');
@@ -338,7 +412,9 @@ function updateCalculations() {
 
   const budget = Number(appState.budget) || 0;
   if (budgetInput && document.activeElement !== budgetInput) {
-    budgetInput.value = (appState.budget === '' || appState.budget === null || appState.budget === undefined) ? '' : appState.budget;
+    budgetInput.value = (appState.budget === '' || appState.budget === null || appState.budget === undefined)
+      ? ''
+      : appState.budget;
   }
 
   // Segerakkan kedudukan dan warna pengisi slider (julat RM0 - RM5,000)
@@ -348,41 +424,82 @@ function updateCalculations() {
       budgetSlider.value = clampedBudget;
     }
     const percent = (clampedBudget / 5000) * 100;
-    budgetSlider.style.background = `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percent}%, #E5E9E4 ${percent}%, #E5E9E4 100%)`;
+    budgetSlider.style.background = `linear-gradient(to right, var(--color-glue) 0%, var(--color-glue) ${percent}%, #EFE7C8 ${percent}%, #EFE7C8 100%)`;
   }
+
+  const activeItems = getActiveItems();
+  const totalItemsCount = activeItems.length;
 
   let totalBought = 0;
   let fullEstimate = 0;
   let completedCount = 0;
-  const totalItemsCount = DEFAULT_ITEMS.length;
+
+  const categoryStats = {};
+  CATEGORIES.forEach(cat => {
+    categoryStats[cat.name] = { total: 0, checked: 0, count: 0 };
+  });
 
   if (totalItemsCountLabel) {
     totalItemsCountLabel.textContent = totalItemsCount;
   }
 
-  DEFAULT_ITEMS.forEach(item => {
-    const itemData = appState.items[item.id] || { price: item.defaultPrice, checked: false };
-    const price = Number(itemData.price) || 0;
-    
-    fullEstimate += price;
+  activeItems.forEach(item => {
+    const itemData = getItemState(item);
+    const subtotal = itemData.price * itemData.qty;
+
+    fullEstimate += subtotal;
+
+    if (categoryStats[item.category]) {
+      categoryStats[item.category].total += subtotal;
+      categoryStats[item.category].count += 1;
+      if (itemData.checked) {
+        categoryStats[item.category].checked += 1;
+      }
+    }
 
     if (itemData.checked) {
-      totalBought += price;
+      totalBought += subtotal;
       completedCount++;
+    }
+
+    // Kemas kini paparan subtotal setiap item tanpa merender semula seluruh senarai
+    const subtotalEl = document.querySelector(`[data-subtotal-for="${CSS.escape(item.id)}"]`);
+    if (subtotalEl) {
+      subtotalEl.textContent = `RM ${formatNumber(subtotal)}`;
+      if (itemData.qty > 1) {
+        subtotalEl.classList.add('has-multiplier');
+      } else {
+        subtotalEl.classList.remove('has-multiplier');
+      }
+    }
+  });
+
+  // Kemas kini jumlah & kemajuan setiap kategori
+  CATEGORIES.forEach(cat => {
+    const stats = categoryStats[cat.name];
+    const catTotalEl = document.querySelector(`[data-category-total="${CSS.escape(cat.name)}"]`);
+    const catBadgeEl = document.querySelector(`[data-category-badge="${CSS.escape(cat.name)}"]`);
+    if (catTotalEl) {
+      catTotalEl.textContent = `RM ${formatNumber(stats.total)}`;
+    }
+    if (catBadgeEl) {
+      catBadgeEl.textContent = `${stats.checked}/${stats.count} siap`;
     }
   });
 
   const remaining = budget - totalBought;
   const progressPercent = totalItemsCount > 0 ? Math.round((completedCount / totalItemsCount) * 100) : 0;
 
-  // 1. Papar Sudah Beli
+  // 1. Papar Sudah Guna
   totalBoughtEl.textContent = `RM ${formatNumber(totalBought)}`;
 
-  // 2. Papar Baki Bajet & Ubah warna jika terlebih bajet (negatif)
+  // 2. Papar Baki / Lebih Bajet
   if (remaining < 0) {
+    if (balanceLabelEl) balanceLabelEl.textContent = 'Lebih Bajet';
     remainingBudgetEl.textContent = `- RM ${formatNumber(Math.abs(remaining))}`;
     balanceCard.classList.add('is-negative');
   } else {
+    if (balanceLabelEl) balanceLabelEl.textContent = 'Baki Bajet';
     remainingBudgetEl.textContent = `RM ${formatNumber(remaining)}`;
     balanceCard.classList.remove('is-negative');
   }
@@ -400,41 +517,42 @@ function updateCalculations() {
  */
 function shareToWhatsApp() {
   const budget = Number(appState.budget) || 0;
-  
-  let totalBought = 0;
-  let completedCount = 0;
-  const totalItemsCount = DEFAULT_ITEMS.length;
+  const activeItems = getActiveItems();
 
-  DEFAULT_ITEMS.forEach(item => {
-    const itemData = appState.items[item.id] || { price: item.defaultPrice, checked: false };
-    const price = Number(itemData.price) || 0;
+  let totalBought = 0;
+  let fullEstimate = 0;
+  let completedCount = 0;
+  const totalItemsCount = activeItems.length;
+
+  activeItems.forEach(item => {
+    const itemData = getItemState(item);
+    const subtotal = itemData.price * itemData.qty;
+    fullEstimate += subtotal;
     if (itemData.checked) {
-      totalBought += price;
+      totalBought += subtotal;
       completedCount++;
     }
   });
 
   const remaining = budget - totalBought;
-  const remainingStr = remaining < 0 
-    ? `-RM ${formatNumber(Math.abs(remaining))} (Lebih Bajet!)` 
+  const remainingStr = remaining < 0
+    ? `-RM ${formatNumber(Math.abs(remaining))} (Lebih Bajet!)`
     : `RM ${formatNumber(remaining)}`;
 
-  // Kod Unicode selamat 100% menggunakan String.fromCodePoint
+  // Kod Unicode selamat menggunakan String.fromCodePoint
   const ICON_CHECKED = String.fromCodePoint(0x2705);   // ✅
   const ICON_UNCHECKED = String.fromCodePoint(0x274E); // ❎
-  const EMOJI_BABY = String.fromCodePoint(0x1F476);    // 👶
+  const EMOJI_BAG = String.fromCodePoint(0x1F392);     // 🎒
   const EMOJI_MONEY = String.fromCodePoint(0x1F4B0);   // 💰
   const EMOJI_LIST = String.fromCodePoint(0x1F4CB);    // 📋
 
-  // Peta ikon kategori selamat daripada sebarang ralat encoding
   const CATEGORY_ICONS = {
-    'Pakaian & Keperluan Asas': String.fromCodePoint(0x1F455),
-    'Tidur & Penjagaan Diri': String.fromCodePoint(0x1F6C1),
-    'Penyusuan': String.fromCodePoint(0x1F37C),
-    'Keluar Berjalan / Travel': String.fromCodePoint(0x1F697)
+    'Pakaian Seragam & Kasut': String.fromCodePoint(0x1F455),
+    'Beg & Bekas Makanan': String.fromCodePoint(0x1F392),
+    'Alat Tulis & Buku': String.fromCodePoint(0x1F4DA),
+    'Yuran & Kelengkapan Tambahan': String.fromCodePoint(0x1F3EB)
   };
 
-  // Tambah baris Due Date di bahagian atas mesej jika telah ditetapkan
   let dueDateLine = '';
   if (appState.dueDate) {
     const todayStr = getTodayDateStr();
@@ -443,18 +561,17 @@ function shareToWhatsApp() {
       const EMOJI_HOURGLASS = String.fromCodePoint(0x23F3); // ⏳
       const EMOJI_PARTY = String.fromCodePoint(0x1F389);     // 🎉
       if (bakiHari > 0) {
-        dueDateLine = `${EMOJI_HOURGLASS} _${bakiHari} hari lagi ke Tarikh Kelahiran_\n`;
+        dueDateLine = `${EMOJI_HOURGLASS} _${bakiHari} hari lagi ke Tarikh Buka Sekolah_\n`;
       } else if (bakiHari === 0) {
-        dueDateLine = `${EMOJI_PARTY} _Hari ini Tarikh Kelahiran anda!_\n`;
+        dueDateLine = `${EMOJI_PARTY} _Hari ini Tarikh Buka Sekolah!_\n`;
       } else {
-        dueDateLine = `${EMOJI_BABY} _Tahniah! Sudah melepasi Tarikh Kelahiran_\n`;
+        dueDateLine = `${EMOJI_BAG} _Selamat kembali ke sekolah!_\n`;
       }
     }
   }
 
-  // Bina Teks WhatsApp yang kemas selari dengan tajuk baharu
-  let message = `*Senarai & Bajet Barangan Baby ${EMOJI_BABY}*\n`;
-  message += `_Tak perlu berlebihan, dahulukan yang penting._\n`;
+  let message = `*Senarai & Bajet Persiapan Sekolah ${EMOJI_BAG}*\n`;
+  message += `_Rancang keperluan sekolah anak dengan tenang, ikut bajet._\n`;
   if (dueDateLine) {
     message += `${dueDateLine}\n`;
   } else {
@@ -464,36 +581,103 @@ function shareToWhatsApp() {
   message += `• Bajet Anda: RM ${formatNumber(budget)}\n`;
   message += `• Sudah Guna: RM ${formatNumber(totalBought)}\n`;
   message += `• Baki Bajet: ${remainingStr}\n`;
+  message += `• Anggaran Penuh Senarai: RM ${formatNumber(fullEstimate)}\n`;
   message += `• Kemajuan: ${completedCount}/${totalItemsCount} barang siap\n\n`;
   message += `${EMOJI_LIST} *Senarai Barang:*\n`;
 
   CATEGORIES.forEach(cat => {
-    const catItems = DEFAULT_ITEMS.filter(item => item.category === cat.name);
+    const catItems = activeItems.filter(item => item.category === cat.name);
     if (catItems.length === 0) return;
 
+    const catTotal = catItems.reduce((sum, item) => {
+      const itemData = getItemState(item);
+      return sum + (itemData.price * itemData.qty);
+    }, 0);
+
     const icon = CATEGORY_ICONS[cat.name] || cat.icon || '';
-    message += `\n*${icon} ${cat.name}*\n`;
+    message += `\n*${icon} ${cat.name} (RM ${formatNumber(catTotal)})*\n`;
+
     catItems.forEach(item => {
-      const itemData = appState.items[item.id] || { price: item.defaultPrice, checked: false };
-      const formattedPrice = formatNumber(itemData.price);
+      const itemData = getItemState(item);
+      const subtotal = itemData.price * itemData.qty;
+      const qtyDetail = itemData.qty > 1
+        ? `${itemData.qty}x @ RM${formatNumber(itemData.price)}`
+        : `1x`;
 
       if (itemData.checked) {
-        // Jika barang SUDAH di-tick: ✅ [Nama Barang] — RM[Harga]
-        message += `${ICON_CHECKED} ${item.name} — RM${formattedPrice}\n`;
+        message += `${ICON_CHECKED} ${item.name} (${qtyDetail}) — RM${formatNumber(subtotal)}\n`;
       } else {
-        // Jika barang BELUM di-tick: ❎ [Nama Barang] — BELUM BELI - Anggaran harga RM[Harga]
-        message += `${ICON_UNCHECKED} ${item.name} — BELUM BELI - Anggaran harga RM${formattedPrice}\n`;
+        message += `${ICON_UNCHECKED} ${item.name} (${qtyDetail}) — BELUM BELI (Anggaran RM${formatNumber(subtotal)})\n`;
       }
     });
   });
 
-  // Nota penutup berserta pautan web app
   message += `\nSenarai ini dijana oleh *ceklis*.\n`;
-  message += `https://ceklis-baby.pages.dev/`;
+  message += `https://www.facebook.com/ceklis.my`;
 
-  // Kodkan keseluruhan teks mesej sekali sahaja dan buka terus menggunakan api.whatsapp.com
   const whatsappUrl = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(message);
   window.open(whatsappUrl, '_blank');
+}
+
+/**
+ * Mengubah kuantiti sesuatu item (minimum 1)
+ * @param {string} itemId
+ * @param {number} delta
+ */
+function adjustItemQty(itemId, delta) {
+  const item = getActiveItems().find(i => i.id === itemId);
+  if (!item) return;
+
+  const current = getItemState(item);
+  const nextQty = Math.max(1, current.qty + delta);
+  if (nextQty === current.qty) return;
+
+  appState.items[itemId] = {
+    price: current.price,
+    qty: nextQty,
+    checked: current.checked
+  };
+
+  const qtyValueEl = document.querySelector(`[data-qty-for="${CSS.escape(itemId)}"]`);
+  if (qtyValueEl) {
+    qtyValueEl.textContent = nextQty;
+  }
+
+  const row = document.getElementById(`row-${itemId}`);
+  if (row) {
+    const minusBtn = row.querySelector('.qty-minus');
+    if (minusBtn) {
+      minusBtn.disabled = nextQty <= 1;
+    }
+  }
+
+  saveState();
+  updateCalculations();
+}
+
+/**
+ * Membuang item daripada senarai semak
+ * @param {string} itemId
+ */
+function deleteItem(itemId) {
+  const item = getActiveItems().find(i => i.id === itemId);
+  if (!item) return;
+
+  const confirmed = window.confirm(`Buang "${item.name}" daripada senarai?`);
+  if (!confirmed) return;
+
+  const isCustom = appState.customItems.some(i => i.id === itemId);
+  if (isCustom) {
+    appState.customItems = appState.customItems.filter(i => i.id !== itemId);
+  } else if (!appState.deletedItemIds.includes(itemId)) {
+    appState.deletedItemIds.push(itemId);
+  }
+
+  delete appState.items[itemId];
+
+  saveState();
+  renderChecklist();
+  updateCalculations();
 }
 
 /**
@@ -504,14 +688,13 @@ function setupEventListeners() {
   const budgetInput = document.getElementById('budgetInput');
   const budgetSlider = document.getElementById('budgetSlider');
 
-  // Bila pengguna taip nombor pada kotak input
   budgetInput.addEventListener('input', (e) => {
     const rawVal = e.target.value.trim();
     if (rawVal === '') {
       appState.budget = '';
     } else {
       const val = Number(rawVal);
-      appState.budget = isNaN(val) ? 0 : val;
+      appState.budget = isNaN(val) ? 0 : Math.max(0, val);
     }
     if (budgetSlider) {
       const numVal = Number(appState.budget) || 0;
@@ -521,7 +704,6 @@ function setupEventListeners() {
     updateCalculations();
   });
 
-  // Bila pengguna tarik slider interaktif
   if (budgetSlider) {
     budgetSlider.addEventListener('input', (e) => {
       const val = Number(e.target.value);
@@ -534,28 +716,25 @@ function setupEventListeners() {
     });
   }
 
-  // 2. Delegate Event untuk Senarai Semak (Checkbox & Input Harga)
+  // 2. Delegate Event untuk Senarai Semak (Checkbox, Harga, Kuantiti & Buang)
   const container = document.getElementById('checklistContainer');
-  
-  // Perubahan Checkbox
+
   container.addEventListener('change', (e) => {
     if (e.target.classList.contains('custom-checkbox-input')) {
       const itemId = e.target.dataset.itemId;
       const isChecked = e.target.checked;
-      
-      if (!appState.items[itemId]) {
-        appState.items[itemId] = { price: 0, checked: false };
-      }
-      appState.items[itemId].checked = isChecked;
+      const item = getActiveItems().find(i => i.id === itemId);
+      const current = item ? getItemState(item) : { price: 0, qty: 1, checked: false };
 
-      // Kemas kini visual baris (strikethrough)
+      appState.items[itemId] = {
+        price: current.price,
+        qty: current.qty,
+        checked: isChecked
+      };
+
       const row = document.getElementById(`row-${itemId}`);
       if (row) {
-        if (isChecked) {
-          row.classList.add('is-completed');
-        } else {
-          row.classList.remove('is-completed');
-        }
+        row.classList.toggle('is-completed', isChecked);
       }
 
       saveState();
@@ -563,32 +742,126 @@ function setupEventListeners() {
     }
   });
 
-  // Perubahan Input Harga
   container.addEventListener('input', (e) => {
     if (e.target.classList.contains('price-input')) {
       const itemId = e.target.dataset.itemId;
       const newPrice = Math.max(0, Number(e.target.value) || 0);
+      const item = getActiveItems().find(i => i.id === itemId);
+      const current = item ? getItemState(item) : { price: 0, qty: 1, checked: false };
 
-      if (!appState.items[itemId]) {
-        appState.items[itemId] = { price: newPrice, checked: false };
-      } else {
-        appState.items[itemId].price = newPrice;
-      }
+      appState.items[itemId] = {
+        price: newPrice,
+        qty: current.qty,
+        checked: current.checked
+      };
 
       saveState();
       updateCalculations();
     }
   });
 
-  // 3. Butang Kongsi ke WhatsApp
+  container.addEventListener('click', (e) => {
+    const minusBtn = e.target.closest('.qty-minus');
+    if (minusBtn) {
+      adjustItemQty(minusBtn.dataset.itemId, -1);
+      return;
+    }
+
+    const plusBtn = e.target.closest('.qty-plus');
+    if (plusBtn) {
+      adjustItemQty(plusBtn.dataset.itemId, 1);
+      return;
+    }
+
+    const deleteBtn = e.target.closest('.btn-delete-item');
+    if (deleteBtn) {
+      deleteItem(deleteBtn.dataset.itemId);
+    }
+  });
+
+  // 3. Borang Tambah Barang Sendiri
+  const btnToggleAdd = document.getElementById('btnToggleAdd');
+  const addItemPanel = document.getElementById('addItemPanel');
+  const btnCancelAdd = document.getElementById('btnCancelAdd');
+  const newItemNameInput = document.getElementById('newItemName');
+  const newItemCategorySelect = document.getElementById('newItemCategory');
+  const newItemPriceInput = document.getElementById('newItemPrice');
+  const newItemQtyInput = document.getElementById('newItemQty');
+
+  function setAddPanelOpen(isOpen) {
+    if (!addItemPanel || !btnToggleAdd) return;
+    addItemPanel.hidden = !isOpen;
+    btnToggleAdd.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen && newItemNameInput) {
+      newItemNameInput.focus();
+    }
+  }
+
+  if (btnToggleAdd && addItemPanel) {
+    btnToggleAdd.addEventListener('click', () => {
+      setAddPanelOpen(addItemPanel.hidden);
+    });
+  }
+
+  if (btnCancelAdd) {
+    btnCancelAdd.addEventListener('click', () => {
+      if (addItemPanel) addItemPanel.reset();
+      setAddPanelOpen(false);
+    });
+  }
+
+  if (addItemPanel) {
+    addItemPanel.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = newItemNameInput.value.trim();
+      if (!name) {
+        newItemNameInput.focus();
+        return;
+      }
+
+      const category = newItemCategorySelect.value;
+      const price = Math.max(0, Number(newItemPriceInput.value) || 0);
+      const qty = Math.max(1, parseInt(newItemQtyInput.value, 10) || 1);
+      const id = `custom-${Date.now()}`;
+
+      appState.customItems.push({
+        id,
+        category,
+        name,
+        defaultPrice: price
+      });
+
+      appState.items[id] = {
+        price,
+        qty,
+        checked: false
+      };
+
+      saveState();
+      addItemPanel.reset();
+      newItemPriceInput.value = '15';
+      newItemQtyInput.value = '1';
+      setAddPanelOpen(false);
+
+      renderChecklist();
+      updateCalculations();
+
+      const addedRow = document.getElementById(`row-${id}`);
+      if (addedRow) {
+        addedRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
+
+  // 4. Butang Kongsi ke WhatsApp
   const btnShareWhatsapp = document.getElementById('btnShareWhatsapp');
   btnShareWhatsapp.addEventListener('click', shareToWhatsApp);
 
-  // 4. Butang Reset Semula
+  // 5. Butang Reset Semula
   const btnReset = document.getElementById('btnReset');
   btnReset.addEventListener('click', () => {
     const confirmed = window.confirm(
-      'Adakah anda pasti mahu set semula senarai semak dan bajet?\n\nSemua perubahan harga dan tanda selesai akan kembali kepada nilai asal.'
+      'Adakah anda pasti mahu set semula senarai semak dan bajet?\n\nSemua perubahan harga, kuantiti, barang tambahan dan tanda selesai akan kembali kepada nilai asal.'
     );
     if (confirmed) {
       localStorage.removeItem(STORAGE_KEY);
@@ -600,14 +873,13 @@ function setupEventListeners() {
     }
   });
 
-  // 5. Pemilih Tarikh Due Date
+  // 6. Pemilih Tarikh Buka Sekolah
   const dueDatePicker = document.getElementById('dueDatePicker');
   if (dueDatePicker) {
     dueDatePicker.addEventListener('change', (e) => {
       const val = e.target.value;
       if (val && val.trim() !== '') {
         appState.dueDate = val;
-        // Simpan tarikh hari ini sebagai dueDateStart apabila pengguna tetapkan / tukar tarikh
         appState.dueDateStart = getTodayDateStr();
       } else {
         appState.dueDate = null;

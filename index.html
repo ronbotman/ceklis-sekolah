@@ -3,25 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Senarai & Bajet Barangan Baby 👶</title>
-  <meta name="description" content="Senarai semak dan kalkulator bajet persiapan barang baby baru lahir (Newborn Malaysia).">
+  <title>Senarai & Bajet Persiapan Sekolah 🎒 | ceklis</title>
+  <meta name="description" content="Senarai semak dan kalkulator bajet persiapan kembali ke sekolah di Malaysia oleh ceklis.">
   <link rel="icon" type="image/png" href="ceklis-logo-transparent.png">
   <link rel="stylesheet" href="style.css">
-  <!-- Google Fonts: Plus Jakarta Sans untuk gaya moden & kemas -->
+  <!-- Google Fonts: Caveat (gaya tulisan tangan nota lekat) & Plus Jakarta Sans (bacaan formal & kemas) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
   <!-- Pembungkus Utama (Mobile Container) -->
   <div class="app-container">
 
-    <!-- Header Atas -->
+    <!-- Jalur Gam Atas Sticky Note (#FFC636) -->
+    <div class="sticky-glue-strip" aria-hidden="true"></div>
+
+    <!-- Header Atas Sticky Note (#FFDE59) -->
     <header class="app-header">
-      <div class="header-icon">👶</div>
+      <div class="header-icon" aria-hidden="true">🎒</div>
       <div class="header-text">
-        <h1>Senarai & Bajet Barangan Baby</h1>
-        <p>Tak perlu berlebihan, dahulukan yang penting.</p>
+        <h1>Senarai & Bajet Sekolah</h1>
+        <p>Rancang keperluan sekolah anak dengan tenang, ikut bajet.</p>
       </div>
     </header>
 
@@ -30,31 +33,31 @@
       <!-- Input & Slider Bajet Anda -->
       <div class="budget-input-group">
         <label for="budgetInput" class="budget-label">
-          <span>Bajet Anda</span>
+          <span>Set Bajet Sendiri</span>
           <span class="currency-tag">MYR</span>
         </label>
         <div class="input-with-prefix">
           <span class="prefix">RM</span>
-          <input 
-            type="number" 
-            id="budgetInput" 
-            class="budget-field" 
-            min="0" 
-            step="50" 
-            placeholder="Taip Bajet/Gerak Slider"
+          <input
+            type="number"
+            id="budgetInput"
+            class="budget-field"
+            min="0"
+            step="50"
+            placeholder="Taip Bajet / Gerak Slider"
             inputmode="numeric"
           >
         </div>
 
         <!-- Slider Interaktif Bajet (RM0 - RM5,000, step 50) -->
         <div class="budget-slider-wrapper">
-          <input 
-            type="range" 
-            id="budgetSlider" 
-            class="budget-slider" 
-            min="0" 
-            max="5000" 
-            step="50" 
+          <input
+            type="range"
+            id="budgetSlider"
+            class="budget-slider"
+            min="0"
+            max="5000"
+            step="50"
             value="0"
             aria-label="Slider pelaras bajet anda"
           >
@@ -74,12 +77,12 @@
         </div>
 
         <div class="stat-card stat-balance" id="balanceCard">
-          <span class="stat-label">Baki Bajet</span>
-          <span class="stat-value" id="remainingBudget">RM 3,000</span>
+          <span class="stat-label" id="balanceLabel">Baki Bajet</span>
+          <span class="stat-value" id="remainingBudget">RM 0</span>
         </div>
       </div>
 
-      <!-- 2 Kolum Simetri 50/50: Status Persiapan (Kiri) & Due Date (Kanan) -->
+      <!-- 2 Kolum Simetri 50/50: Status Persiapan (Kiri) & Tarikh Buka Sekolah (Kanan) -->
       <div class="summary-bottom-grid">
         <!-- Kolum Kiri (50% lebar): Status Persiapan -->
         <div class="status-col">
@@ -90,15 +93,15 @@
           <span class="progress-count" id="progressCount">0 / 30 barang siap (0%)</span>
         </div>
 
-        <!-- Kolum Kanan (50% lebar, rata kiri tanpa kotak): Tarikh Kelahiran -->
-        <div class="duedate-col" id="dueDateCol" title="Klik untuk tetapkan / tukar Tarikh Kelahiran">
-          <input 
-            type="date" 
-            id="dueDatePicker" 
-            class="due-date-native-input" 
-            aria-label="Pilih tarikh jangkaan kelahiran"
+        <!-- Kolum Kanan (50% lebar): Tarikh Buka Sekolah -->
+        <div class="duedate-col" id="dueDateCol" title="Klik untuk tetapkan / tukar Tarikh Buka Sekolah">
+          <input
+            type="date"
+            id="dueDatePicker"
+            class="due-date-native-input"
+            aria-label="Pilih tarikh buka sekolah"
           >
-          <span class="summary-grid-label">Tarikh Kelahiran</span>
+          <span class="summary-grid-label">Tarikh Buka Sekolah</span>
           <div class="duedate-display" id="dueDateDisplay">
             <div class="duedate-prompt-wrapper">
               <span class="duedate-prompt">
@@ -117,9 +120,79 @@
 
       <!-- Nota Kecil Jumlah Anggaran Penuh -->
       <div class="full-estimate-note">
-        <span>Jumlah Anggaran Penuh Senarai (<span id="totalItemsCountLabel">30</span> barang):</span>
-        <strong id="fullEstimate">RM 2,365</strong>
+        <span>Anggaran Penuh Senarai (<span id="totalItemsCountLabel">30</span> barang):</span>
+        <strong id="fullEstimate">RM 809</strong>
       </div>
+    </section>
+
+    <!-- BAHAGIAN TAMBAH BARANG SENDIRI -->
+    <section class="add-item-section" aria-label="Tambah barang baharu">
+      <button type="button" class="btn-toggle-add" id="btnToggleAdd" aria-expanded="false" aria-controls="addItemPanel">
+        <span class="btn-toggle-add-left">
+          <span class="add-plus-badge">+</span>
+          <span>Tambah Barang Lain</span>
+        </span>
+        <span class="toggle-chevron" aria-hidden="true">▾</span>
+      </button>
+
+      <form class="add-item-panel" id="addItemPanel" hidden>
+        <div class="add-form-grid">
+          <div class="add-field-group add-field-full">
+            <label for="newItemName">Nama Barang</label>
+            <input
+              type="text"
+              id="newItemName"
+              class="add-input"
+              placeholder="Contoh: Baju Pengakap / Fail A4"
+              maxlength="80"
+              required
+            >
+          </div>
+
+          <div class="add-field-group add-field-full">
+            <label for="newItemCategory">Kategori</label>
+            <select id="newItemCategory" class="add-input add-select">
+              <option value="Pakaian Seragam & Kasut">Pakaian Seragam & Kasut</option>
+              <option value="Beg & Bekas Makanan">Beg & Bekas Makanan</option>
+              <option value="Alat Tulis & Buku">Alat Tulis & Buku</option>
+              <option value="Yuran & Kelengkapan Tambahan">Yuran & Kelengkapan Tambahan</option>
+            </select>
+          </div>
+
+          <div class="add-field-group">
+            <label for="newItemPrice">Harga Seunit (RM)</label>
+            <input
+              type="number"
+              id="newItemPrice"
+              class="add-input"
+              min="0"
+              step="1"
+              value="15"
+              inputmode="numeric"
+              required
+            >
+          </div>
+
+          <div class="add-field-group">
+            <label for="newItemQty">Kuantiti</label>
+            <input
+              type="number"
+              id="newItemQty"
+              class="add-input"
+              min="1"
+              step="1"
+              value="1"
+              inputmode="numeric"
+              required
+            >
+          </div>
+        </div>
+
+        <div class="add-form-actions">
+          <button type="button" class="btn-cancel-add" id="btnCancelAdd">Batal</button>
+          <button type="submit" class="btn-submit-add">+ Masuk Senarai</button>
+        </div>
+      </form>
     </section>
 
     <!-- BAHAGIAN TENGAH: Senarai Semak Mengikut Kategori -->
@@ -131,7 +204,7 @@
     <footer class="app-footer">
       <!-- Butang Kongsi ke WhatsApp -->
       <button type="button" class="btn-whatsapp" id="btnShareWhatsapp">
-        <svg class="whatsapp-icon" viewBox="0 0 24 24" fill="currentColor">
+        <svg class="whatsapp-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.007c.106.005.249-.04.39.299.144.347.491 1.199.534 1.286.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.144.39-.086s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824zM12 2C6.477 2 2 6.477 2 12c0 1.891.524 3.662 1.435 5.176L2 22l4.954-1.39A9.957 9.957 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/>
         </svg>
         <span>Hantar Senarai ke WhatsApp</span>
@@ -140,7 +213,7 @@
       <!-- Butang Reset Semula -->
       <div class="reset-wrapper">
         <button type="button" class="btn-reset" id="btnReset">
-          <svg class="reset-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="reset-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
           <span>Reset Semula Data</span>
@@ -149,18 +222,18 @@
 
       <!-- Footer Kredit & Jenama -->
       <div class="footer-credit">
-        <p class="footer-text">Dibuat khusus untuk bakal ibu bapa Malaysia 🇲🇾</p>
+        <p class="footer-text">Dibuat khusus untuk ibu bapa & penjaga Malaysia 🇲🇾</p>
         <div class="footer-by">
           <span>oleh</span>
-          <a 
-            href="https://www.facebook.com/ceklis.my" 
-            target="_blank" 
-            rel="noopener noreferrer" 
+          <a
+            href="https://www.facebook.com/ceklis.my"
+            target="_blank"
+            rel="noopener noreferrer"
             class="ceklis-brand-link"
-            title="Lawati Facebook ceklis.my"
+            title="Lawati Facebook ceklis"
           >
+            <img src="ceklis-logo-transparent.png" alt="Logo ceklis" class="ceklis-logo-sticky" width="24" height="24">
             <span class="ceklis-brand">ceklis</span>
-            <img src="ceklis-logo-transparent.png" alt="Logo ceklis" class="ceklis-logo-sticky" width="26" height="26">
           </a>
         </div>
       </div>
